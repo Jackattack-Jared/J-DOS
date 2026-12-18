@@ -1,0 +1,6 @@
+J-DOS 0.8.0 is made of the files in this archive plus two free programs (GPL):
+
+  The Linux kernel (version unknown)     https://www.kernel.org/   (built with kernel.config)
+  BusyBox 1.36.1              https://busybox.net/      (built with busybox.config, static)
+
+Build it:  put the files where build.sh expects them (see the top of build.sh) and run ./build.sh --new

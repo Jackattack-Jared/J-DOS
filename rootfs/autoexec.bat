@@ -1,0 +1,5 @@
+@ECHO OFF
+SET OS=JDOS
+ECHO.
+ECHO AUTOEXEC.BAT: environment ready.
+ECHO.

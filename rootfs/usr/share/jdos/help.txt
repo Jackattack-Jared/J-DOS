@@ -1,0 +1,256 @@
+[CLS]
+Clears the screen.
+  CLS
+
+[DIR]
+Lists the files and folders in a directory.
+  DIR [path] [/W] [/B]
+  /W  wide list, several names per line
+  /B  bare list, names only
+Wildcards work:  DIR *.TXT    DIR D:\DOCS\*.TXT
+
+[CD]
+Shows or changes the current directory.
+  CD [path]     CD..     CD\
+CD alone shows where you are. Each drive remembers its own directory.
+
+[MD]
+Makes a directory.
+  MD name
+  MD -p a\b\c   makes the whole path at once
+
+[RD]
+Removes an empty directory.
+  RD name
+
+[TYPE]
+Shows a text file on the screen.
+  TYPE file [file...]
+For a long file use:  TYPE file | MORE
+
+[COPY]
+Copies files.
+  COPY source [source...] destination
+Drives D: and up are read-only, so copy FROM them to C:.
+
+[DEL]
+Deletes files.
+  DEL file [file...]
+Deleting several files at once asks "Are you sure (Y/N)?".
+
+[REN]
+Renames a file or directory.
+  REN old new
+
+[DATE]
+Shows the date. Set your time zone with:  CONFIG TZ=EST5EDT,M3.2.0,M11.1.0
+
+[TIME]
+Shows the time. Set your time zone with:  CONFIG TZ=EST5EDT,M3.2.0,M11.1.0
+
+[MEM]
+Shows how much memory the computer has and how much is free.
+
+[VER]
+Shows the J-DOS version. ABOUT shows much more.
+
+[DRIVES]
+Lists the drives.
+  DRIVES      show the table
+  DRIVES /R   look for newly plugged-in disks (a USB stick, for example)
+C: is your saved disk (or a RAM disk if none was found), Z: is the RAM system,
+D: and up are other disks, mounted read-only.
+
+[VOL]
+Same as DRIVES.
+
+[ECHO]
+Shows a message.
+  ECHO text         ECHO.  (blank line)
+In a batch file, ECHO OFF stops the commands being shown.
+
+[SET]
+Shows or sets environment variables.
+  SET            list them
+  SET NAME=value
+
+[REM]
+A comment in a batch file or at the prompt. Nothing happens.
+
+[CALL]
+Runs another batch file and then comes back.
+  CALL name [arguments]
+
+[GOTO]
+Jumps to a :label in a batch file.
+  GOTO label       GOTO :EOF   ends the batch file
+
+[IF]
+Runs a command if a test is true (batch files).
+  IF [NOT] EXIST file command
+  IF [NOT] ERRORLEVEL n command
+  IF [NOT] "a"=="b" command
+
+[FOR]
+Runs a command for each item.
+  FOR %f IN (*.txt) DO TYPE %f       at the prompt
+  FOR %%f IN (*.txt) DO TYPE %%f     in a batch file
+
+[SHIFT]
+In a batch file, moves %2 into %1, %3 into %2 and so on.
+
+[PAUSE]
+Waits for a key. Used in batch files.
+
+[HELP]
+Shows the list of commands, or details about one.
+  HELP            the list
+  HELP DIR        details about DIR  (same as DIR /?)
+Topics: HELP KEYS, HELP REDIRECT, HELP BATCH
+
+[HISTORY]
+Lists the commands you have typed. They are saved in C:\JDOS.HIS.
+Press the Up arrow to bring one back, or F3 for the last one.
+
+[MORE]
+Shows output one page at a time.
+  MORE file          TYPE file | MORE          DIR | MORE
+Space or Enter shows the next page, Q quits.
+
+[FIND]
+Searches for text.
+  FIND [/V] [/C] [/N] [/I] "text" [file...]
+  /V  lines that do NOT contain the text     /C  count the lines
+  /N  show line numbers                      /I  ignore capital letters
+FIND is case-sensitive, like DOS. It also reads from a pipe:  TYPE file | FIND /I "text"
+
+[SORT]
+Sorts lines of text.
+  SORT [/R] [file...]
+  /R  reverse order
+It also reads from a pipe:  DIR /B | SORT /R
+
+[TREE]
+Draws a tree of folders.
+  TREE [folder] [/F]
+  /F  show the files as well
+
+[XCOPY]
+Copies files and folders.
+  XCOPY source... destination [/S] [/E]
+  /S or /E  include sub-folders
+
+[ATTRIB]
+Shows or changes the read-only attribute.
+  ATTRIB [file...]        show
+  ATTRIB +R file          make read-only          ATTRIB -R file    make writable
+Disks D: and up are read-only already.
+
+[PATH]
+Shows or sets the folders searched for programs.
+  PATH
+  PATH C:\TOOLS;C:\GAMES      (put them in front of the system folders)
+To keep it:  CONFIG PATH=C:\TOOLS;C:\GAMES
+
+[PROMPT]
+Changes the prompt. The default is $P$G.
+  $P path   $G >   $N drive letter   $D date   $T time   $V version
+  $_ new line   $E escape (for colours)   $$ a dollar sign
+Example:  PROMPT $E[1;32m$P$G$E[0m     (green prompt)
+PROMPT alone puts it back. To keep it:  CONFIG PROMPT=$P$G
+
+[COLOR]
+Sets the screen colours.
+  COLOR bf      b = background digit, f = text digit
+  0 black  1 blue  2 green  3 aqua  4 red  5 purple  6 yellow  7 white
+  8-F  the bright versions       Example: COLOR 1F = bright white on blue
+COLOR alone puts the colours back. To keep them:  CONFIG COLOR=1F
+
+[CONFIG]
+Shows or changes JDOS.CFG, the settings file in the root of C:.
+  CONFIG                 show the settings
+  CONFIG COLOR=1F        save a setting (and use it now)
+  CONFIG COLOR=          remove it
+Settings: THEME COLOR PROMPT PATH TZ NAME
+Safe mode (from the boot menu) skips this file in case something goes wrong.
+
+[THEME]
+Changes the look: classic, blue, amber, green or norton.
+  THEME blue             try it
+  CONFIG THEME=blue      keep it
+
+[ABOUT]
+Shows information about J-DOS and this computer.
+
+[CHKDSK]
+Shows the disk space on a drive.
+  CHKDSK [drive or path]
+
+[EDIT]
+Edits a text file in a full-screen editor.
+  EDIT [file]          EDIT C:\JDOS.CFG          EDIT alone starts a new file
+Menus: F10, or Alt+F / Alt+E / Alt+S / Alt+H.   F1 shows the keys.
+  Ctrl+S or F2 save      Ctrl+Q quit       Ctrl+O open       Ctrl+N new
+  Ctrl+F find, F3 next   Ctrl+R replace all    Ctrl+G go to line
+  Ctrl+K cut a line      Ctrl+U paste it back
+Windows (CRLF) line endings are kept as they are. There is no undo yet.
+
+[TIP]
+Shows a tip.
+
+[WIN]
+Try it and see.
+
+[FORMAT]
+Does not format anything, but it looks very serious.
+
+[FDISK]
+Does not partition anything either.
+
+[EXIT]
+Does nothing at the prompt. In a batch file it ends the batch file. Use SHUTDOWN to power off.
+
+[SHUTDOWN]
+Saves everything, unmounts the disks and stops the computer. Always use it before unplugging the stick.
+
+[POWEROFF]
+Same as SHUTDOWN.
+
+[REBOOT]
+Saves everything and restarts the computer.
+
+[DOSSHELL]
+A two-panel file manager. Start it with DOSSHELL.
+  Tab, Left, Right   switch panels           Enter   open a folder, run a .BAT, view a file
+  Insert or Space    mark a file             + - *   mark all, unmark all, invert
+  F2 drives   F3 view   F4 edit   F5 copy   F6 move   F7 new folder   F8 delete   R rename
+  F10 or Alt+F/V/O/H menus      Q quits
+Copy and Move send the marked files (or the one under the bar) to the other panel.
+When you quit you are left in the folder you were browsing.
+Drives D: and up are read-only. The system folder C:\DOS is protected.
+
+[KEYS]
+Editing keys at the prompt:
+  Up / Down            earlier and later commands
+  Left / Right         move in the line         Home / End   start / end of the line
+  Backspace / Delete   remove a character
+  Tab                  finish a command or name (press twice to list the choices)
+  F3                   repeat the last command     Esc   clear the line
+  Ctrl+A / E / K / U   start of line / end / delete to end / delete whole line
+  Ctrl+C               cancel          Ctrl+L   clear the screen
+
+[REDIRECT]
+Sending output elsewhere:
+  command > file       write the output to a file
+  command >> file      add the output to the end of a file
+  command < file       read input from a file
+  command 2> NUL       hide error messages        2>&1   errors go where output goes
+  a | b                send the output of a into b       (DIR /B | SORT | MORE)
+NUL throws it away. Quotes protect the characters:  ECHO "a > b"
+
+[BATCH]
+A batch file is a text file ending in .BAT with commands in it. Run it by typing its name.
+  %1 .. %9   the arguments          %NAME%   an environment variable
+  :label     GOTO target            REM      a comment
+  @ECHO OFF  keeps the commands quiet
+C:\AUTOEXEC.BAT runs every time J-DOS starts.

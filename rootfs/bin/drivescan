@@ -1,0 +1,82 @@
+#!/bin/sh
+# JDOS drive scan: mounts the other disks read-only and gives them letters D: to Y:
+# Runs at boot (from jdos-storage) and by hand with:  DRIVES /R
+#
+# The environment variables below only exist so the script can be tested away from real hardware.
+
+TABLE=/tmp/drives
+PARTFILE=${JDOS_PARTFILE:-/proc/partitions}
+MOUNTS=${JDOS_MOUNTS:-/proc/mounts}
+SYSBLOCK=${JDOS_SYSBLOCK:-/sys/block}
+DEVDIR=${JDOS_DEVDIR:-/dev}
+MNT=${JDOS_MNT:-/mnt}
+
+mkdir -p "$MNT"
+[ -f "$TABLE" ] || : > "$TABLE"
+
+upper() { printf '%s' "$1" | tr 'a-z' 'A-Z'; }
+
+# 1. forget drives whose disk has been unplugged
+: > "$TABLE.new"
+while read -r l dev type label; do
+    [ -n "$l" ] || continue
+    if [ -e "$dev" ]; then
+        echo "$l $dev $type $label" >> "$TABLE.new"
+    else
+        umount -l "$MNT/$l" 2>/dev/null
+        rmdir "$MNT/$l" 2>/dev/null
+        printf '  %s: removed\n' "$(upper "$l")"
+    fi
+done < "$TABLE"
+mv "$TABLE.new" "$TABLE"
+
+next_letter() {
+    for c in d e f g h i j k l m n o p q r s t u v w x y; do
+        grep -q "^$c " "$TABLE" || { echo "$c"; return 0; }
+    done
+    return 1
+}
+
+# 2. look at every disk and partition the kernel knows about
+while read -r major minor blocks name; do
+    case "$name" in
+        sd*|hd*|vd*|nvme*|mmcblk*) ;;
+        *) continue ;;
+    esac
+    # skip tiny things (extended-partition containers are 1 block)
+    [ "$blocks" -ge 1024 ] 2>/dev/null || continue
+    # a whole disk that has partitions is not a drive itself
+    if [ -d "$SYSBLOCK/$name" ]; then
+        set -- "$SYSBLOCK/$name/$name"*
+        [ -e "$1" ] && continue
+    fi
+    dev=$DEVDIR/$name
+    [ -e "$dev" ] || continue
+    # already mounted (for example the JDOS boot disk) or already has a letter
+    grep -q "^$dev " "$MOUNTS" 2>/dev/null && continue
+    grep -q " $dev " "$TABLE" && continue
+
+    L=$(next_letter) || break
+    mkdir -p "$MNT/$L"
+    got=""
+    for t in vfat ntfs3 ext4; do
+        case "$t" in
+            ntfs3) o=ro,nocase ;;
+            *) o=ro ;;
+        esac
+        if mount -t "$t" -o "$o" "$dev" "$MNT/$L" 2>/dev/null; then
+            got=$t
+            break
+        fi
+    done
+    if [ -z "$got" ]; then
+        rmdir "$MNT/$L" 2>/dev/null
+        printf '  %s could not be mounted (encrypted, hibernated or unsupported)\n' "$name"
+        continue
+    fi
+    label=$(blkid "$dev" 2>/dev/null | sed -n 's/.*LABEL="\([^"]*\)".*/\1/p')
+    echo "$L $dev $got ${label:-NO NAME}" >> "$TABLE"
+    printf '  %s: %-6s %s  (%s)\n' "$(upper "$L")" "$got" "${label:-NO NAME}" "$name"
+done < "$PARTFILE"
+
+exit 0
