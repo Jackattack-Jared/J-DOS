@@ -1,6 +1,6 @@
 # J-DOS
 
-A small, Linux distribution with the look and feel of a certain Disc Operating sysem: a pretty realistic C:\> prompt, drive letters,
+A small, Linux distribution with the look and feel of a certain Disc Operating system: a pretty realistic C:\> prompt, drive letters,
 batch files, a blue-screen editor and a two-panel file manager, running on a custom kernel and a static BusyBox.
 
 > **Status: 0.8.0 (public trial).** Boots PCs that start in legacy BIOS mode (MAY WORK ON UEFI IF YOU DO SOME RUFUS WIZARDRY). Tested in QEMU (virtual machine with WSL) and on real hardware.
