@@ -1,12 +1,12 @@
 # J-DOS
 
-A small, hand-built Linux distribution with the look and feel of MS-DOS: a `C:\>` prompt, drive letters,
+A small, Linux distribution with the look and feel of a certain Disc Operating sysem: a pretty realistic C:\> prompt, drive letters,
 batch files, a blue-screen editor and a two-panel file manager, running on a custom kernel and a static BusyBox.
 
-> **Status: 0.8.0 (public trial).** Boots PCs that start in legacy BIOS mode. Tested in QEMU and on real hardware.
-> UEFI-only machines (most laptops from about 2020 on) are not supported yet.
+> **Status: 0.8.0 (public trial).** Boots PCs that start in legacy BIOS mode (MAY WORK ON UEFI IF YOU DO SOME RUFUS WIZARDRY). Tested in QEMU (virtual machine with WSL) and on real hardware.
+> UEFI-only machines (most laptops and computers in general from about 2020 on) are not supported yet. BUT THEY WILL BE IN 0.9!!!! :)
 
-## What you get
+## What you get, or lack there of...
 
 - **A DOS-style command interpreter** with `DIR`, `CD`, `COPY`, `DEL`, `TYPE`, `REN`, `MD`, `RD`, `XCOPY`, `TREE`,
   `ATTRIB`, `FIND`, `SORT`, `MORE`, `PATH`, `PROMPT`, `COLOR` and friends, plus redirection (`>`, `>>`, `<`, `2>`)
@@ -18,7 +18,7 @@ batch files, a blue-screen editor and a two-panel file manager, running on a cus
 - **Settings:** `JDOS.CFG`, themes (`THEME blue`), `CONFIG`, a time zone, `HELP <command>` for everything.
 - **A boot menu** with a safe mode, and an interpreter that restarts itself if it ever stops.
 
-## Try it
+## Try it!
 
 In QEMU:
 
@@ -55,15 +55,14 @@ a static BusyBox installed into the root folder, and the files in `rootfs/` and 
 
 See the top of `build.sh` for where it looks for things.
 
-## Known limits
+## Known limits (crap for nerds)
 
-- Legacy BIOS boot only (no UEFI yet). No networking or Wi-Fi yet.
-- Other disks (D: and up) are read-only. BitLocker drives cannot be read.
-- EDIT has no undo yet. Typing is plain ASCII.
+- Legacy BIOS boot only (no UEFI yet, thats next!). No networking or Wi-Fi yet, Also next!
+- Other disks (D: and up) are read-only. BitLocker drives cannot be read :(
+- EDIT has no undo yet. Typing is plain ASCII for now
 - Names you type are made lowercase, so files with capital letters on a case-sensitive disk cannot be reached.
 
 ## Credits and licence
 
 Designed and forked by Jackson Hesting. J-DOS runs on the Linux kernel and BusyBox, which are free software under
-the GNU GPL; their sources and build settings are listed in `SOURCES.txt`. The licence for J-DOS's own files is not
-chosen yet.
+the GNU GPL; their sources and build settings are listed in `SOURCES.txt`. The licence for J-DOS's own files is MIT right now
