@@ -1,0 +1,90 @@
+========================================================================
+                              WELCOME TO J-DOS
+========================================================================
+
+
+J-DOS is a small operating system that boots in seconds and runs from
+memory, built from scratch rather than installed on top of something else.
+It looks and feels like an old-style command prompt, with a few modern
+conveniences mixed in: saved files, drive letters, a text editor, and a
+file manager.
+
+
+This manual is a short walk-through, not a full reference. For a complete
+list of commands, type HELP at the prompt. For details on any one command,
+type HELP followed by its name - for example, HELP DIR.
+
+
+
+
+--------------------------------------------------------------------------
+  THE ABSOLUTE MINIMUM
+--------------------------------------------------------------------------
+
+
+A handful of commands get you through almost anything:
+
+
+  DIR            Lists the files in the current folder.
+  CD foldername  Moves into a folder.     CD ..   Moves back out.
+  TYPE file      Shows a text file on the screen.
+  EDIT file      Opens the file in a text editor. Press F1 for the keys.
+  HELP           Shows every command. HELP DIR shows details for one.
+  SHUTDOWN       Saves everything and turns the computer off.
+                 POWEROFF does the same thing.
+
+
+Always use SHUTDOWN or POWEROFF before unplugging the drive. It only takes
+a second, and it makes sure all of your files are safely saved.
+
+
+--------------------------------------------------------------------------
+  DRIVES
+--------------------------------------------------------------------------
+
+
+Drives are simple, using letters to distinguish between them.
+
+
+  C:         Your drive. Files you save here are still there next time.
+  Z:         The J-DOS system, running from memory. It contains bin, dev,
+             init, mnt, etc. Changes here are gone after a restart.
+  D: and up  The other disks in your computer, in order: D:, E:, F: ...
+             You can open and copy files from them. To change files on
+             one, type UNLOCK and its letter first, like UNLOCK D:
+
+
+If you picked Ram at the boot menu, or J-DOS could not find its disk, C: is
+only in memory and is wiped at shutdown. J-DOS tells you so when it starts.
+
+
+Type DRIVES to see every drive. DRIVES /R looks for newly plugged-in ones.
+
+
+--------------------------------------------------------------------------
+  APPS
+--------------------------------------------------------------------------
+
+
+Apps live in C:\APPS. Type APPS to list them, or a name to start one.
+
+
+EDIT: a very simple text editor program. Save and edit text files using it.
+
+
+DOSSHELL: if you prefer a shell system to the text based way, use DOSSHELL
+to edit, move, and create new files very quickly! Think of it as a very
+simple GUI.
+
+
+SOL: solitaire. Pick up and drop cards with Enter, deal with Space.
+
+
+CHESS: play the computer or a friend. Your game is saved as you go.
+
+
+SHEET: a spreadsheet for budgets and lists. Press F1 inside it for help.
+
+
+Use the arrow keys and function keys to navigate. F1 shows the keys in all
+of them. To exit, press Control+Q in EDIT, or just Q in the others.

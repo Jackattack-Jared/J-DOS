@@ -1,0 +1,360 @@
+#!/bin/sh
+# J-DOS init (PID 1)
+# Put this at the root of the initramfs as /init, and make it executable.
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mount -t tmpfs tmpfs /tmp 2>/dev/null
+
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export HOME=/
+export TERM=linux
+export JDOS_VERSION="1.0.0"
+hostname jdos 2>/dev/null
+
+# jdos.fast=1 on the kernel command line skips the pauses
+CMDLINE=${JDOS_CMDLINE:-/proc/cmdline}
+CMD=" $(cat "$CMDLINE" 2>/dev/null) "
+case "$CMD" in *" jdos.fast=1 "*) FAST=1 ;; *) FAST=0 ;; esac
+
+# colours (plain ANSI, works on the VGA console and over serial)
+ESC=$(printf '\033')
+WHITE="${ESC}[1;37m"
+GREEN="${ESC}[1;32m"
+YELLOW="${ESC}[1;33m"
+GREY="${ESC}[0;37m"
+
+nap() { [ "$FAST" = 1 ] || sleep "$1" 2>/dev/null; }
+ok()  { printf ' %sOK%s\n' "$GREEN" "$GREY"; }
+
+# row LABEL TEXT   ->  "Processor : the text"
+row() { printf '%-10s: %s\n' "$1" "$2"; }
+
+# the first line of a file, or nothing
+first() { [ -r "$1" ] && { read -r _l < "$1"; printf '%s' "$_l"; }; }
+
+# bar DONE TOTAL WIDTH  ->  =====.....
+bar() {
+    _n=0
+    _k=0
+    _s=""
+    [ "$2" -gt 0 ] && _n=$(($1 * $3 / $2))
+    while [ "$_k" -lt "$3" ]; do
+        if [ "$_k" -lt "$_n" ]; then _s="$_s="; else _s="$_s "; fi
+        _k=$((_k + 1))
+    done
+    printf '%s' "$_s"
+}
+
+# human_size SECTORS -> 14.9 GB / 512 MB
+human_size() {
+    _mb=$(($1 / 2048))
+    if [ "$_mb" -ge 1024 ]; then
+        printf '%d.%d GB' $((_mb / 1024)) $((_mb % 1024 * 10 / 1024))
+    else
+        printf '%d MB' "$_mb"
+    fi
+}
+
+# ---------------------------------------------------------------- the boot menu
+# It lives here, not in extlinux, so UEFI and BIOS machines get the same one.
+# The choice is written to a copy of the kernel command line that the other scripts read.
+# jdos.menu=0, jdos.fast=1 or jdos.safe=1 on the real command line skips the menu.
+
+MANUAL=0
+
+# big_digits TEXT ROW  ->  one row of TEXT ("0.9") in big letters
+big_digits() {
+    _t=$1
+    while [ -n "$_t" ]; do
+        _r=${_t#?}
+        _c=${_t%"$_r"}
+        _t=$_r
+        case "$_c$2" in
+            01) printf '%s' '  ___  ' ;; 02) printf '%s' ' / _ \ ' ;; 03) printf '%s' '| | | |' ;;
+            04) printf '%s' '| |_| |' ;; 05) printf '%s' ' \___/ ' ;;
+            11) printf '%s' ' _ ' ;; 12) printf '%s' '/ |' ;; 13|14) printf '%s' '| |' ;; 15) printf '%s' '|_|' ;;
+            21) printf '%s' ' ____  ' ;; 22) printf '%s' '|___ \ ' ;; 23) printf '%s' '  __) |' ;;
+            24) printf '%s' ' / __/ ' ;; 25) printf '%s' '|_____|' ;;
+            31) printf '%s' ' _____ ' ;; 32) printf '%s' '|___ / ' ;; 33) printf '%s' '  |_ \ ' ;;
+            34) printf '%s' ' ___) |' ;; 35) printf '%s' '|____/ ' ;;
+            41) printf '%s' ' _  _   ' ;; 42) printf '%s' '| || |  ' ;; 43) printf '%s' '| || |_ ' ;;
+            44) printf '%s' '|__   _|' ;; 45) printf '%s' '   |_|  ' ;;
+            51) printf '%s' ' ____  ' ;; 52) printf '%s' '| ___| ' ;; 53) printf '%s' '|___ \ ' ;;
+            54) printf '%s' ' ___) |' ;; 55) printf '%s' '|____/ ' ;;
+            61) printf '%s' '  __   ' ;; 62) printf '%s' ' / /_  ' ;; 63) printf '%s' "| '_ \\ " ;;
+            64) printf '%s' '| (_) |' ;; 65) printf '%s' ' \___/ ' ;;
+            71) printf '%s' ' _____ ' ;; 72) printf '%s' '|___  |' ;; 73) printf '%s' '   / / ' ;;
+            74) printf '%s' '  / /  ' ;; 75) printf '%s' ' /_/   ' ;;
+            81) printf '%s' '  ___  ' ;; 82) printf '%s' ' ( _ ) ' ;; 83) printf '%s' ' / _ \ ' ;;
+            84) printf '%s' '| (_) |' ;; 85) printf '%s' ' \___/ ' ;;
+            91) printf '%s' '  ___  ' ;; 92) printf '%s' ' / _ \ ' ;; 93) printf '%s' '| (_) |' ;;
+            94) printf '%s' ' \__, |' ;; 95) printf '%s' '   /_/ ' ;;
+            .4) printf '%s' '  _  ' ;; .5) printf '%s' ' (_) ' ;; .?) printf '%s' '     ' ;;
+        esac
+    done
+    echo
+}
+
+draw_menu() {
+    _v=${JDOS_VERSION%%-*}
+    case "$_v" in *.*.*) _v=${_v%.*} ;; esac        # 0.9.0 -> 0.9
+    clear
+    printf '%s' "$WHITE"
+    printf '%s' '     _ ____   ___  ____   __     _______ ____     '; big_digits "$_v" 1
+    printf '%s' '    | |  _ \ / _ \/ ___|  \ \   / / ____|  _ \    '; big_digits "$_v" 2
+    printf '%s' ' _  | | | | | | | \___ \   \ \ / /|  _| | |_) |   '; big_digits "$_v" 3
+    printf '%s' '| |_| | |_| | |_| |___) |   \ V / | |___|  _ <    '; big_digits "$_v" 4
+    printf '%s' ' \___/|____/ \___/|____/     \_/  |_____|_| \_\   '; big_digits "$_v" 5
+    printf '%s' "$GREY"
+    cat <<'EOF'
+
+Please type a name or number:
+
+==================================================
+-1. Jdos       -Standard Environment.
+-2. Safe       -Boots J-DOS into safe mode.
+-3. Ram        -Boots J-DOS from ram.
+-4. Manual     -Quick access to operations manual.
+==================================================
+
+EOF
+}
+
+# sets CHOICE to jdos, safe, ram or manual
+ask_menu() {
+    CHOICE=""
+    _k=""
+    _left=5
+    while [ "$_left" -gt 0 ]; do
+        printf '\r> (J-DOS starts in %s) ' "$_left"
+        if read -r -s -t 1 -n 1 _k; then break; fi
+        _left=$((_left - 1))
+    done
+    printf '\r%s[K> ' "$ESC"
+    if [ "$_left" -eq 0 ] || [ -z "$_k" ]; then CHOICE=jdos; echo; return; fi
+    printf '%s' "$_k"
+    _line=""
+    read -r _line
+    _line=$_k$_line
+    while :; do
+        case "$(printf '%s' "$_line" | tr 'A-Z' 'a-z' | tr -d ' .-')" in
+            ""|1|j|jdos)  CHOICE=jdos ;;
+            2|s|safe)     CHOICE=safe ;;
+            3|r|ram)      CHOICE=ram ;;
+            4|m|manual)   CHOICE=manual ;;
+        esac
+        [ -n "$CHOICE" ] && return
+        printf 'Please type 1, 2, 3 or 4, or a name from the list.\n> '
+        read -r _line || _line=""
+    done
+}
+
+case "$CMD" in
+    *" jdos.menu=0 "*|*" jdos.fast=1 "*|*" jdos.safe=1 "*) ;;
+    *)
+        # keep late kernel messages (USB and so on) from printing over the menu
+        _pk=$(first /proc/sys/kernel/printk)
+        echo 1 > /proc/sys/kernel/printk 2>/dev/null
+        draw_menu
+        ask_menu
+        [ -n "$_pk" ] && echo "$_pk" > /proc/sys/kernel/printk 2>/dev/null
+        case "$CHOICE" in
+            safe)   CMD="$CMD jdos.safe=1 " ;;
+            ram)    CMD=$(printf '%s' "$CMD" | sed 's/ jdos\.persist=1//g')" jdos.persist=0 " ;;
+            manual) MANUAL=1 ;;
+        esac
+        JDOS_CMDLINE=/tmp/jdos-cmdline
+        printf '%s\n' "$CMD" > "$JDOS_CMDLINE"
+        export JDOS_CMDLINE
+        ;;
+esac
+
+nap 1
+clear
+printf '%s' "$WHITE"
+cat <<'EOF'
+     _ ____   ___  ____
+    | |  _ \ / _ \/ ___|
+ _  | | | | | | | \___ \
+| |_| | |_| | |_| |___) |
+ \___/|____/ \___/|____/
+EOF
+printf '\n  DESIGNED AND FORKED BY JACKSON HESTING\n'
+printf '  Welcome to J-DOS v%s%s\n\n' "$JDOS_VERSION" "$GREY"
+nap 0.5
+
+# ---------------------------------------------------------------- the hardware report
+# everything on these lines is read from the machine itself
+
+vendor=$(first /sys/class/dmi/id/sys_vendor)
+product=$(first /sys/class/dmi/id/product_name)
+if [ -n "$vendor$product" ]; then
+    row Machine "$vendor $product"
+    nap 0.15
+fi
+bios=$(first /sys/class/dmi/id/bios_vendor)
+biosv=$(first /sys/class/dmi/id/bios_version)
+biosd=$(first /sys/class/dmi/id/bios_date)
+if [ -n "$bios" ]; then
+    row BIOS "$bios $biosv ($biosd)"
+    nap 0.15
+fi
+
+cpu=$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo 2>/dev/null | head -n 1)
+cores=$(grep -c '^processor' /proc/cpuinfo 2>/dev/null)
+mhz=$(sed -n 's/^cpu MHz[[:space:]]*: \([0-9]*\).*/\1/p' /proc/cpuinfo 2>/dev/null | head -n 1)
+cores=${cores:-1}
+[ "$cores" = 1 ] && cw="core" || cw="cores"
+extra="$cores $cw"
+[ -n "$mhz" ] && extra="$extra, $mhz MHz"
+row Processor "${cpu:-unknown} ($extra)"
+nap 0.3
+
+total=$(sed -n 's/^MemTotal:[[:space:]]*\([0-9]*\) kB.*/\1/p' /proc/meminfo 2>/dev/null)
+total=${total:-0}
+step=$((total / 25))
+[ "$step" -gt 0 ] || step=1
+i=0
+while [ "$i" -lt "$total" ]; do
+    printf '\r%-10s: %8dK [%s]' Memory "$i" "$(bar "$i" "$total" 20)"
+    nap 0.03
+    i=$((i + step))
+done
+printf '\r%-10s: %8dK [%s]' Memory "$total" "$(bar 1 1 20)"
+ok
+nap 0.2
+
+row Kernel "Linux $(uname -r) ($(uname -m))"
+
+inputs=$(sed -n 's/^N: Name="\(.*\)"/\1/p' /proc/bus/input/devices 2>/dev/null \
+    | grep -v -i -E 'button|speaker|video bus|lid switch' | head -n 3 | tr '\n' ',' | sed 's/,$//; s/,/, /g')
+row Input "${inputs:-none found}" | cut -c1-78
+nap 0.15
+
+nets=""
+for n in /sys/class/net/*; do
+    [ -e "$n" ] || continue
+    name=${n##*/}
+    [ "$name" = lo ] && continue
+    mac=$(first "$n/address")
+    nets="$nets$name ($mac)  "
+done
+row Network "${nets:-no network card found}" | cut -c1-78
+nap 0.15
+
+case "$CMD" in
+    *" jdos.safe=1 "*) mode="${YELLOW}SAFE MODE${GREY} (JDOS.CFG and AUTOEXEC.BAT are skipped)" ;;
+    *" jdos.persist=1 "*) mode="normal" ;;
+    *) mode="RAM only (nothing is saved)" ;;
+esac
+row "Boot mode" "$mode"
+echo
+nap 0.3
+
+# ---------------------------------------------------------------- starting up
+
+printf 'Mounting file systems:'
+for m in proc sys dev tmp; do
+    if grep -q " /$m " /proc/mounts 2>/dev/null; then
+        printf ' /%s%s OK%s' "$m" "$GREEN" "$GREY"
+    else
+        printf ' /%s%s FAIL%s' "$m" "$YELLOW" "$GREY"
+    fi
+    nap 0.1
+done
+echo
+
+printf 'Setting the clock from the hardware clock...'
+if [ -e /dev/rtc0 ] || [ -e /dev/rtc ]; then
+    if hwclock -s -u 2>/dev/null; then
+        ok
+    else
+        printf ' %sfailed%s\n' "$YELLOW" "$GREY"
+    fi
+else
+    printf ' skipped (no hardware clock driver)\n'
+fi
+row Date "$(date '+%a %m-%d-%Y  %H:%M' 2>/dev/null)"
+nap 0.2
+
+/bin/jdos-storage
+
+disks=""
+for d in /sys/block/*; do
+    name=${d##*/}
+    case "$name" in sd*|nvme*|vd*|hd*|mmcblk*) ;; *) continue ;; esac
+    sectors=$(first "$d/size")
+    [ -n "$sectors" ] || continue
+    model=$(first "$d/device/model" | sed 's/[[:space:]]*$//')
+    disks="$disks$name ${model:+$model }$(human_size "$sectors")   "
+done
+row Disks "${disks:-none found}" | cut -c1-78
+nap 0.2
+
+printf '\nStarting the J-DOS command interpreter  '
+i=0
+while [ "$i" -lt 12 ]; do
+    case $((i % 4)) in
+        0) c='|' ;;
+        1) c='/' ;;
+        2) c='-' ;;
+        3) c='\' ;;
+    esac
+    printf '\b%s' "$c"
+    nap 0.08
+    i=$((i + 1))
+done
+printf '\b'
+ok
+
+up=""
+read -r up _ < /proc/uptime 2>/dev/null
+printf 'Ready in %s seconds.\n\n\a' "${up:-?}"
+
+# ---------------------------------------------------------------- keep the interpreter alive
+# if it ever stops, start it again; if it keeps failing at once, offer an emergency shell
+
+launch() {
+    if command -v setsid >/dev/null 2>&1 && command -v cttyhack >/dev/null 2>&1; then
+        setsid cttyhack "$@"
+    else
+        "$@"
+    fi
+}
+
+if [ "$MANUAL" = 1 ]; then
+    if [ -s /usr/share/jdos/manual.txt ]; then
+        clear
+        launch more /usr/share/jdos/manual.txt
+        echo
+    else
+        printf 'The manual is not on this disk yet. Type HELP for a list of commands.\n\n'
+    fi
+fi
+
+quick=0
+while :; do
+    if [ -x /bin/command ] && [ "$quick" -lt 5 ]; then
+        began=$(date +%s 2>/dev/null)
+        began=${began:-0}
+        launch /bin/command
+        rc=$?
+        ended=$(date +%s 2>/dev/null)
+        ended=${ended:-0}
+        if [ $((ended - began)) -lt 3 ]; then
+            quick=$((quick + 1))
+        else
+            quick=0
+        fi
+        printf '\n\033[1;33mThe J-DOS command interpreter stopped (code %s). Starting it again...\033[0m\n' "$rc"
+        sync
+        sleep 1
+    else
+        printf '\n\033[1;33mThe interpreter keeps stopping. Starting the emergency shell (type exit to try J-DOS again).\033[0m\n'
+        quick=0
+        launch /bin/sh
+        sleep 1
+    fi
+done
